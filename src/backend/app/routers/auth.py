@@ -114,6 +114,10 @@ async def get_token(db: DBSession, oauth2 : Annotated[OAuth2PasswordRequestForm,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
             detail="Hash is invalid"
             )
+
+    user.is_active=True
+    db.add(user)
+    await db.commit()
     
     return Token(access_token=create_jwt(user_id=str(user.user_id)), token_type="bearer")
 
