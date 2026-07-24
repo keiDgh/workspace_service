@@ -13,6 +13,9 @@ from typing import Annotated
 import jwt
 from datetime import datetime, UTC, timedelta
 
+from dataclasses import dataclass
+
+
 
 DBSession = Annotated[AsyncSession, Depends(get_async_db)]
 
@@ -20,6 +23,10 @@ oauth2_password_bearer = OAuth2PasswordBearer(
     tokenUrl="/auth/token", 
     scheme_name="OAuth2PasswordBearer")
 
+@dataclass(slots=True)
+class AuthenticatedUser:
+    user: User
+    role: Role
 
 def create_jwt(user_id): 
     payload = {
@@ -66,24 +73,36 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_password_bearer)
             detail="Access Token is expired"
             )
     
-    # except Exception as e: #logging
-    #     print(e)
-    #     raise HTTPException(
-    #         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
-    #         detail="Error occured while validating Access Token"
-    #         )
+    except Exception as e: #logging
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+            detail=f"Error occured while validating Access Token: {e}"
+            )
     
     else:
         
-        query = select(User).where(User.user_id==user_id)
-        user = (await db.execute(query)).scalars().first()
+        query = (
+            select(User, Role).
+            join(Role).
+            where(User.user_id==user_id)
+        )
+        result = (await db.execute(query)).first()
 
-        if user_id is None:
+        if result is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, 
                 detail=f"User with public_id: {user_id} is not authorized"
                 )
+
+        user, role = result
+
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User account is inactive"
+            )
+
         
-        return user
+        return AuthenticatedUser(user=user, role=role)
     
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[AuthenticatedUser, Depends(get_current_user)]
