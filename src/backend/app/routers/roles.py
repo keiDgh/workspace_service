@@ -17,20 +17,14 @@ router = APIRouter()
 @router.get("", 
         response_model=list[RoleResponse], 
         status_code=status.HTTP_200_OK,
-        summary="Get roles and their permissions"
+        summary="Get roles and their permissions", 
+        description=""""
+        Info:
+    
+    - Returns roles and their permissions (create, update, ..., delete_all, manage_roles)
+        """
     )
 async def get_roles(current_user: CurrentUser, db: DBSession):
-    """     Получение списка ролей и их прав
-    Пример:
-
-    role    create  update  ...    delete_all   manage_roles
-    
-    viewer  False   False   ...     False       False
-    member  True    True    ...     False       False
-    manager True    True    ...     True        False
-    admin   True    True    ...     True        True
-    
-    """
 
     query = select(Role)
     role_permission = (await db.execute(query)).scalars().all()
@@ -41,7 +35,16 @@ async def get_roles(current_user: CurrentUser, db: DBSession):
 @router.patch("", 
         response_model=RoleResponse, 
         status_code=status.HTTP_200_OK, 
-        summary="Change roles' permissions", 
+        summary="Change roles' permissions",   
+        description="""
+        Info:
+
+    - Changing roles' permissiona is provided by 'manage_roles' permission
+
+    - 'manage_roles' is a permission that is allowed for admins only
+    
+    - This permission cannot be changed
+"""
     )
 async def change_roles(current_user: CurrentUser, db: DBSession, to_update: RoleEdit):
 
@@ -60,7 +63,9 @@ async def change_roles(current_user: CurrentUser, db: DBSession, to_update: Role
             detail="'role' field is not valid. Roles: viewer, member, manager, admin"
         )
 
-    role.role = to_update.role
+    to_update=to_update.model_dump(exclude_unset=True)
+    for key, value in to_update.items():
+        setattr(role, key, value)
 
     db.add(role)
     await db.commit()

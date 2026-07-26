@@ -19,7 +19,20 @@ ph = argon2.PasswordHasher()
 
 router = APIRouter()
 
-@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
+@router.post(
+        "/register", 
+        response_model=Token, 
+        status_code=status.HTTP_201_CREATED, 
+        summary="Register user", 
+        description="""
+        Info:
+    
+    - Creates a new user account
+    
+    - Field 'email' is unique
+
+    - password is hashed before storing in DB
+    """)
 async def register_user(users_input: UserRegister, db: DBSession):
     
     query = select(User).where(User.email==users_input.email)
@@ -48,7 +61,18 @@ async def register_user(users_input: UserRegister, db: DBSession):
     return Token(access_token=create_jwt(user_id=str(user.user_id)), token_type="bearer")
 
 
-@router.post("/login", response_model=Token, status_code=status.HTTP_200_OK)
+@router.post(
+        "/login", 
+        response_model=Token, 
+        status_code=status.HTTP_200_OK, 
+        summary="Authenticates a user", 
+        description="""
+        Info:
+    
+    - Authenticates the user using password and unique 'email' field
+
+    - Returns JWT access token
+    """)
 async def login_user(users_input: UserLogin, db: DBSession):
 
     query = select(User).where(User.email==users_input.email)
@@ -85,7 +109,21 @@ async def login_user(users_input: UserLogin, db: DBSession):
     return Token(access_token=create_jwt(user_id=str(user.user_id)), token_type="bearer")
 
 
-@router.post("/token", response_model=Token)
+@router.post(
+        "/token", 
+        response_model=Token, 
+        summary="Oauth2 token endpoint", 
+        description="""
+        Info: 
+
+    - Authenticates the user with email and password. 
+
+    - Used by Swagger and other OAuth2 clients to fetch a JWT  
+
+    - The email must be unique
+    
+    - Returns JWT access token
+        """)
 async def get_token(db: DBSession, oauth2 : Annotated[OAuth2PasswordRequestForm, Depends()]):
 
     query = select(User).where(User.email==oauth2.username)
