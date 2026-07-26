@@ -29,15 +29,15 @@ Backend-приложение для работы в workspace
 
   - **roles** - информация о ролях и их разрешениях
 
-## Роли
+## Роли и права по умолчанию
 
-**viewer** - гость. По умолчанию есть право только на чтение документов
+**viewer**: чтение документов
 
-**member** - участник. Может создавать, менять, удалять свои документы
+**member**: создание, изменение, удаление своих документов
 
-**manager** - менеджер. Имеет право создавать, менять, удалять любые документы, в том числе чужие
+**manager**: управление всеми документами независимо от владельца
 
-**admin** - администратор. Вдобавок ко всему администратор может управлять ролями пользователей, менять для каждой роли правила
+**admin**: полный доступ к документам + изменение ролей пользователей и изменение их разрешений 
 
 
 # Разрешения
@@ -56,6 +56,143 @@ Backend-приложение для работы в workspace
 
 Последнее разрешение не подвергается изменению и принадлежит только администратору
 
+# Проверка доступа
+
+Каждый защищенный запрос выполняется по следующему алгоритму:
+
+1. Пользователь проходит JWT-аутентификацию.
+
+2. Из токена извлекается идентификатор пользователя (user_id).
+   
+3. Из базы данных загружаются пользователь и его роль.
+
+4. Проверяется:
+   
+    - существует ли пользователь
+      
+    - активна ли его учетная запись (is_active);
+      
+    - обладает ли его роль необходимым разрешением.
+      
+При успешной проверке выполняется запрошенная операция.
+
+##  Автоматическая загрузка данных
+
+При первом запуске приложения база данных автоматически заполняется тестовыми данными.
+
+### Роли
+
+#### viewer
+
+```
+role: viewer
+
+create: false
+update: false
+delete: false
+update_all: false
+delete_all: false
+manage_roles: false
+```
+
+#### member
+
+```
+role: member
+
+create: true
+update: true
+delete: true
+update_all: false
+delete_all: false
+manage_roles: false
+```
+
+#### manager
+
+```
+role: manager
+
+create: true
+update: true
+delete: true
+update_all: true
+delete_all: true
+manage_roles: false
+```
+
+#### admin
+
+```
+role: admin
+
+create: true
+update: true
+delete: true
+update_all: true
+delete_all: true
+manage_roles: true
+```
+### Тестовые пользователи
+
+#### Viewer
+
+```
+user_id: 1
+name: viewer
+email: viewer@email.com
+password: viewer_password
+role: viewer
+```
+
+#### Member
+
+```
+user_id: 2
+name: member
+email: member@email.com
+password: member_password
+role: member
+```
+
+#### Manager
+
+```
+user_id: 3
+name: manager
+email: manager@email.com
+password: manager_password
+role: manager
+```
+
+#### Administrator
+
+```
+user_id: 4
+name: admin
+email: admin@email.com
+password: admin_password
+role: admin
+```
+
+# Коды ответов при работе с правами
+
+**401 Unauthorized**
+
+- отсутствует JWT-токен;
+  
+- токен недействителен;
+  
+- токен просрочен;
+  
+- пользователь не найден;
+  
+- учетная запись деактивирована.
+  
+**403 Forbidden**
+
+пользователь аутентифицирован, но его роль не содержит необходимого разрешения.
+
 
 ## Запуск
 
@@ -63,7 +200,7 @@ Backend-приложение для работы в workspace
 
 Из Github: **git clone https://github.com/keiDgh/workspace_service.git**
 
-Перейти в директорию: **cd booking_service**
+Перейти в директорию: **cd workspace_service**
 
 2. **Создать .env**
 ```   
@@ -71,7 +208,7 @@ DB_USER=postgres
 
 DB_PASSWORD=postgres
 
-DB_NAME=bookingservice
+DB_NAME=workspace_service
 
 DB_HOST=db
 
@@ -86,7 +223,7 @@ REFRESH_EXPIRE=3600
 
 ALGORITHM=HS256
 
-APP_NAME=booking_service
+APP_NAME=workspace_service
 ```
 
 3. **Открыть Docker Desktop**
