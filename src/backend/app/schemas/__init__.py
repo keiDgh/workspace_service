@@ -57,8 +57,8 @@ class DocumentEdit(DocumentBase):
     content: str | None = None
 
 class DocumentCreate(DocumentBase):
-    doc_name: str | None = None
-    content: str | None = None
+    doc_name: str
+    content: str 
 
 
 class PermissionBase(BaseModel):
@@ -71,6 +71,7 @@ class RoleResponse(PermissionBase):
     delete: bool 
     update_all: bool 
     delete_all: bool 
+    manage_roles: bool
 
 class RoleEdit(PermissionBase):
     role: str = "member"
@@ -79,7 +80,5 @@ class RoleEdit(PermissionBase):
     delete: bool = True
     update_all: bool = False
     delete_all: bool = False
-
-
 
 
